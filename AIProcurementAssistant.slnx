@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AIProcurementAssistant.Application/AIProcurementAssistant.Application.csproj" Id="41bde093-9928-4bc0-8ab6-56074f36cebf" />
+    <Project Path="src/AIProcurementAssistant.Domain/AIProcurementAssistant.Domain.csproj" Id="a45c118a-84c6-4239-879f-6e500529d341" />
+    <Project Path="src/AIProcurementAssistant.Infrastructure/AIProcurementAssistant.Infrastructure.csproj" Id="c0fe4b7d-4b01-4122-b8b6-55d34df7e676" />
+    <Project Path="src/AIProcurementAssistant.Persistence/AIProcurementAssistant.Persistence.csproj" Id="930d1de2-8982-436e-8d43-c0232737e2d6" />
+    <Project Path="src/AIProcurementAssistant.Web/AIProcurementAssistant.Web.csproj" Id="4a96e1db-9803-4c8c-bbd1-3c826e5b998a" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AIProcurementAssistant.UnitTests/AIProcurementAssistant.UnitTests.csproj" Id="a6ab5e2e-5cb7-4191-8c79-43a849baadb5" />
+  </Folder>
+</Solution>
