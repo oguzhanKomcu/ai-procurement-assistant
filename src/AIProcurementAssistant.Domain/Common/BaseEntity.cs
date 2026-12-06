@@ -13,7 +13,7 @@
         public DateTime? DeletedAt { get; private set; }
         public bool IsDeleted { get; private set; }
 
-        public void  SoftDelete()
+        public void SoftDelete()
         {
             if (IsDeleted)
             {
