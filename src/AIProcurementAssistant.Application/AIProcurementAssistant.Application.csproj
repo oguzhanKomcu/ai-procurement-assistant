@@ -13,7 +13,6 @@
   <ItemGroup>
     <Folder Include="Abstractions\AI\" />
     <Folder Include="Abstractions\Documents\" />
-    <Folder Include="Abstractions\Persistence\" />
     <Folder Include="Validators\" />
     <Folder Include="Services\" />
   </ItemGroup>
