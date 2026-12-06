@@ -17,17 +17,19 @@ public class Product : BaseEntity
     /// Creates a new product. Stock starts at 0.
     /// Yeni ürün oluşturur. Stok 0'dan başlar.
     /// </summary>
-    public Product(string name, string sku, decimal unitPrice, int minimumStock)
+    public Product(string name, string sku, decimal unitPrice, int minimumStock, int categoryId)
     {
         ValidateName(name);
         ValidateSku(sku);
         ValidateUnitPrice(unitPrice);
         ValidateMinimumStock(minimumStock);
+        ValidateCategoryId(categoryId);
 
         Name = name;
         Sku = sku;
         UnitPrice = unitPrice;
         MinimumStock = minimumStock;
+        CategoryId = categoryId;
     }
 
     public string Name { get; private set; } = null!;
@@ -35,6 +37,8 @@ public class Product : BaseEntity
     public decimal UnitPrice { get; private set; }
     public int CurrentStock { get; private set; }
     public int MinimumStock { get; private set; }
+    public int CategoryId { get; private set; }
+    public Category Category { get; private set; } = null!;
     public IReadOnlyCollection<StockMovement> Movements => _movements.AsReadOnly();
     public bool IsCritical => CurrentStock <= MinimumStock;
 
@@ -67,11 +71,12 @@ public class Product : BaseEntity
     /// Updates name, unit price and minimum stock.
     /// Ad, birim fiyat ve minimum stoğu günceller.
     /// </summary>
-    public void UpdateDetails(string name, decimal unitPrice, int minimumStock)
+    public void UpdateDetails(string name, decimal unitPrice, int minimumStock, int categoryId)
     {
         ValidateName(name);
         ValidateUnitPrice(unitPrice);
         ValidateMinimumStock(minimumStock);
+        ValidateCategoryId(categoryId);
 
         Name = name;
         UnitPrice = unitPrice;
@@ -116,5 +121,15 @@ public class Product : BaseEntity
     {
         if (minimumStock < 0)
             throw new DomainException("Minimum stock cannot be negative.");
+    }
+
+    /// <summary>
+    /// Throws if the category ID is not a positive integer.
+    /// Kategori ID'si pozitif bir tamsayı değilse hata fırlatır.
+    /// </summary>
+    private static void ValidateCategoryId(int categoryId)
+    {
+        if (categoryId <= 0)
+            throw new DomainException("Category ID must be a positive integer.");
     }
 }
