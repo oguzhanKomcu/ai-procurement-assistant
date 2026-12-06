@@ -8,6 +8,7 @@ namespace AIProcurementAssistant.Application.DTOs.Products;
 /// Ürün güncellemek için gereken veri. Id URL'den gelir; SKU değişmez.
 /// </summary>
 public record UpdateProductRequest(
-    int Id, string Name, string Sku, decimal UnitPrice,
-    int CurrentStock, int MinimumStock, bool IsCritical,
+    string Name,
+    decimal UnitPrice,
+    int MinimumStock,
     int CategoryId);
