@@ -68,8 +68,8 @@ public class Product : BaseEntity
     }
 
     /// <summary>
-    /// Updates name, unit price and minimum stock.
-    /// Ad, birim fiyat ve minimum stoğu günceller.
+    /// Updates name, unit price, minimum stock and category.
+    /// Ad, birim fiyat, minimum stok ve kategoriyi günceller.
     /// </summary>
     public void UpdateDetails(string name, decimal unitPrice, int minimumStock, int categoryId)
     {
@@ -81,6 +81,7 @@ public class Product : BaseEntity
         Name = name;
         UnitPrice = unitPrice;
         MinimumStock = minimumStock;
+        CategoryId = categoryId;
     }
 
     /// <summary>
