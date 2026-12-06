@@ -6,4 +6,14 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AIProcurementAssistant.Application\AIProcurementAssistant.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="AI\Tools\" />
+    <Folder Include="Documents\" />
+    <Folder Include="VectorStore\" />
+  </ItemGroup>
+
 </Project>

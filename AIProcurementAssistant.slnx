@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/AIProcurementAssistant.Application/AIProcurementAssistant.Application.csproj" Id="41bde093-9928-4bc0-8ab6-56074f36cebf" />
     <Project Path="src/AIProcurementAssistant.Domain/AIProcurementAssistant.Domain.csproj" Id="a45c118a-84c6-4239-879f-6e500529d341" />

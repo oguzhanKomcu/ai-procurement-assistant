@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AIProcurementAssistant.Application\AIProcurementAssistant.Application.csproj" />
+    <ProjectReference Include="..\..\src\AIProcurementAssistant.Domain\AIProcurementAssistant.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
