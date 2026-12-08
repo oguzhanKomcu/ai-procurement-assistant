@@ -50,4 +50,6 @@ public class AppDbContext : DbContext, IUnitOfWork
         // Finds every IEntityTypeConfiguration class (Lesson 4.2). / Bütün IEntityTypeConfiguration sınıflarını bulur (Ders 4.2).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+
+    
 }
