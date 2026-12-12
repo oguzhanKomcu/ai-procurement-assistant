@@ -9,7 +9,7 @@ public class PurchaseRequestConfiguration : IEntityTypeConfiguration<PurchaseReq
     public void Configure(EntityTypeBuilder<PurchaseRequest> builder)
     {
         builder.ToTable("PurchaseRequests");
-
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.Property(r => r.Title)
             .IsRequired()
             .HasMaxLength(200);

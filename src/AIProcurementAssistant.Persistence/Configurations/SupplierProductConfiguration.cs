@@ -12,6 +12,7 @@ public class SupplierProductConfiguration : IEntityTypeConfiguration<SupplierPro
     public void Configure(EntityTypeBuilder<SupplierProduct> builder)
     {
         builder.ToTable("SupplierProducts");
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.Property(p => p.Price)
             .HasPrecision(18, 2);
         builder.HasIndex(sp => new { sp.SupplierId, sp.ProductId }).IsUnique();
@@ -19,5 +20,6 @@ public class SupplierProductConfiguration : IEntityTypeConfiguration<SupplierPro
        .WithMany()
        .HasForeignKey(p => p.ProductId)
        .OnDelete(DeleteBehavior.Restrict);
+
     }       
 }

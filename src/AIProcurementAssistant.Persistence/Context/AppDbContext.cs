@@ -1,7 +1,7 @@
 ﻿using AIProcurementAssistant.Application.Abstractions.Persistence;
+using AIProcurementAssistant.Domain.Common;
 using AIProcurementAssistant.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection.Emit;
 
 namespace AIProcurementAssistant.Persistence.Context;
 
@@ -51,5 +51,31 @@ public class AppDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
-    
+    /// <summary>
+    /// Sets audit dates, then saves all changes.
+    /// Kayıt tarihlerini doldurur, sonra bütün değişiklikleri kaydeder.
+    /// </summary>
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SetUpdatedAt();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Fills UpdatedAt for every modified entity.
+    /// Değişen her entity için UpdatedAt alanını doldurur.
+    /// </summary>
+    private void SetUpdatedAt()
+    {
+        var now = DateTime.UtcNow;
+
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        {
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Property(e => e.UpdatedAt).CurrentValue = now;
+            }
+        }
+    }
+
 }
