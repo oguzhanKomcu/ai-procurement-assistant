@@ -12,7 +12,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
     public void Configure(EntityTypeBuilder<Category> builder)
     {
         builder.ToTable("Categories");
-        // Columns / Sütunlar
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.Property(c => c.Name)
             .IsRequired()
             .HasMaxLength(100);

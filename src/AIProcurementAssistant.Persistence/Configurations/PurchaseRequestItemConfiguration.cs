@@ -12,6 +12,7 @@ public class PurchaseRequestItemConfiguration : IEntityTypeConfiguration<Purchas
     public void Configure(EntityTypeBuilder<PurchaseRequestItem> builder)
     {
         builder.ToTable("PurchaseRequestItems");
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.Property(p => p.UnitPrice)
                .HasPrecision(18, 2);
         builder.Ignore(i => i.LineTotal);

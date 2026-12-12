@@ -9,7 +9,7 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
     public void Configure(EntityTypeBuilder<Supplier> builder)
     {
         builder.ToTable("Suppliers");
-
+        builder.HasQueryFilter(x => !x.IsDeleted);
         // Columns / Sütunlar
         builder.Property(s => s.Name)
             .IsRequired()

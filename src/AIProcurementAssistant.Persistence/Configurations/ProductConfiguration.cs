@@ -17,7 +17,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable("Products");
-
+        builder.HasQueryFilter(x => !x.IsDeleted);
         // Columns / Sütunlar
         builder.Property(p => p.Name)
             .IsRequired()
