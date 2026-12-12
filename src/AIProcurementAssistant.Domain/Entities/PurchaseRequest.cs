@@ -118,14 +118,14 @@ public class PurchaseRequest : BaseEntity
     /// Adds a line. Only in Draft. Throws if the product is already added.
     /// Satır ekler. Sadece Draft durumunda. Ürün zaten eklenmişse hata fırlatır.
     /// </summary>
-    public void AddItem(int productId, int quantity, decimal unitPrice)
+    public void AddItem(int productId, int quantity, string productName, decimal unitPrice)
     {
         EnsureStatus(PurchaseRequestStatus.Draft);
 
         if (_items.Any(i => i.ProductId == productId))
             throw new DomainException($"Product {productId} is already in this request.");
 
-        _items.Add(new PurchaseRequestItem(productId, quantity, unitPrice));
+        _items.Add(new PurchaseRequestItem(productId, quantity, productName, unitPrice));
     }
 
     /// <summary>
