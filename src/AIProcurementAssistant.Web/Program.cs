@@ -1,4 +1,5 @@
 using AIProcurementAssistant.Persistence;
+using AIProcurementAssistant.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,8 @@ builder.Services.AddControllersWithViews();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
 
 var app = builder.Build();
