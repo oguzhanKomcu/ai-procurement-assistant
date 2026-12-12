@@ -1,5 +1,7 @@
 ﻿using AIProcurementAssistant.Domain.Common;
 
+
+
 namespace AIProcurementAssistant.Domain.Entities;
 
 public class PurchaseRequestItem : BaseEntity
@@ -19,6 +21,7 @@ public class PurchaseRequestItem : BaseEntity
         ValidateProductId(productId);
         ValidateQuantity(quantity);
         ValidateUnitPrice(unitPrice);
+        ValidateProductName(productName);
 
         ProductId = productId;
         Quantity = quantity;
@@ -74,7 +77,9 @@ public class PurchaseRequestItem : BaseEntity
     private static void ValidateProductId(int productId)
     {
         if (productId <= 0)
-            throw new DomainException("Product id must be greater than zero.");
+        { 
+            throw new ArgumentOutOfRangeException(nameof(productId));
+        }
     }
 
     /// <summary>
@@ -84,7 +89,21 @@ public class PurchaseRequestItem : BaseEntity
     private static void ValidateQuantity(int quantity)
     {
         if (quantity <= 0)
+        {
             throw new DomainException("Quantity must be greater than zero.");
+        }
+    }
+
+    /// <summary>
+    /// Throws if the product name is empty.
+    /// Ürün adı boşsa hata fırlatır.
+    /// </summary>
+    private static void ValidateProductName(string productName)
+    {
+        if (string.IsNullOrWhiteSpace(productName))
+        {
+            throw new DomainException("Product name is required.");
+        }
     }
 
     /// <summary>
@@ -94,6 +113,8 @@ public class PurchaseRequestItem : BaseEntity
     private static void ValidateUnitPrice(decimal unitPrice)
     {
         if (unitPrice < 0)
+        {
             throw new DomainException("Unit price cannot be negative.");
+        }
     }
 }

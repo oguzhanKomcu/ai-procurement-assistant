@@ -1,4 +1,5 @@
 ﻿using AIProcurementAssistant.Application.Abstractions.Persistence;
+using AIProcurementAssistant.Application.Common;
 using AIProcurementAssistant.Domain.Common;
 using AIProcurementAssistant.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -55,10 +56,18 @@ public class AppDbContext : DbContext, IUnitOfWork
     /// Sets audit dates, then saves all changes.
     /// Kayıt tarihlerini doldurur, sonra bütün değişiklikleri kaydeder.
     /// </summary>
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         SetUpdatedAt();
-        return base.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyException("The record was changed by another user.", ex);
+        }
     }
 
     /// <summary>

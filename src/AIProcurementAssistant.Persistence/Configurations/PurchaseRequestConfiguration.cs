@@ -48,5 +48,8 @@ public class PurchaseRequestConfiguration : IEntityTypeConfiguration<PurchaseReq
 
         builder.Navigation(r => r.Items)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Property<byte[]>("RowVersion")
+               .IsRowVersion();
     }
 }

@@ -214,9 +214,9 @@ public class PurchaseRequestService : IPurchaseRequestService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DomainException ex)
+        catch (ConcurrencyException)
         {
-            return Result.Failure(ex.Message);
+            return Result.Failure("This request was updated by someone else. Please reload and try again.");
         }
     }
 
@@ -239,9 +239,9 @@ public class PurchaseRequestService : IPurchaseRequestService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DomainException ex)
+        catch (ConcurrencyException)
         {
-            return Result.Failure(ex.Message);
+            return Result.Failure("This request was updated by someone else. Please reload and try again.");
         }
     }
 
@@ -271,5 +271,6 @@ public class PurchaseRequestService : IPurchaseRequestService
         r.Id, r.Title, r.Justification, r.RequestedBy, r.Status, r.SupplierId, r.CreatedByAgent,
         r.CreatedAt, r.SubmittedAt, r.DecidedBy, r.DecidedAt, r.RejectionReason, r.TotalAmount,
         r.Items.Select(i => new PurchaseRequestItemDto(
-            i.ProductId, i.Product.Name, i.Quantity, i.UnitPrice, i.LineTotal)).ToList());
+            i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.LineTotal)).ToList());
+
 }
