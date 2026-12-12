@@ -125,7 +125,7 @@ public class PurchaseRequestService : IPurchaseRequestService
         try
         {
             // Price comes from the product, not the UI. / Fiyat UI'dan değil, üründen gelir.
-            purchaseRequest.AddItem(product.Id, request.Quantity, product.UnitPrice);
+            purchaseRequest.AddItem(product.Id, request.Quantity, product.Name, product.UnitPrice);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }

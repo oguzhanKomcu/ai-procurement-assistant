@@ -203,6 +203,11 @@ namespace AIProcurementAssistant.Persistence.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("PurchaseRequestId")
                         .HasColumnType("int");
 

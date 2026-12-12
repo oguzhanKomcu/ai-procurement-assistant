@@ -14,7 +14,7 @@ public class PurchaseRequestItem : BaseEntity
     /// Creates a request line. Only PurchaseRequest can call this.
     /// Talep satırı oluşturur. Sadece PurchaseRequest çağırabilir.
     /// </summary>
-    internal PurchaseRequestItem(int productId, int quantity, decimal unitPrice)
+    internal PurchaseRequestItem(int productId, int quantity, string productName, decimal unitPrice)
     {
         ValidateProductId(productId);
         ValidateQuantity(quantity);
@@ -22,6 +22,7 @@ public class PurchaseRequestItem : BaseEntity
 
         ProductId = productId;
         Quantity = quantity;
+        ProductName = productName;
         UnitPrice = unitPrice; // Snapshot: ürünün fiyatı sonradan değişse de bu değer değişmez.
     }
 
@@ -49,6 +50,11 @@ public class PurchaseRequestItem : BaseEntity
     /// </summary>
     public int Quantity { get; private set; }
 
+    /// <summary>
+    /// Product name at request time (snapshot).
+    /// Talep anındaki ürün adı (kopya).
+    /// </summary>
+    public string ProductName { get; private set; } = null!;
     /// <summary>
     /// Unit price at request time (snapshot).
     /// Talep anındaki birim fiyat (kopya).
