@@ -11,15 +11,21 @@
         PurchaseRequestStatus.Submitted => "bg-warning text-dark",
         PurchaseRequestStatus.Approved => "bg-success",
         PurchaseRequestStatus.Rejected => "bg-danger",
+        PurchaseRequestStatus.Ordered => "bg-info text-dark",
+        PurchaseRequestStatus.Received => "bg-primary",
         _ => "bg-light text-dark"
     };
 }
-
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">@Model.Title</h1>
     <span class="badge @badgeClass fs-6">@Model.Status</span>
 </div>
 
+<p><strong>Type:</strong> @Model.Type</p>
 <p><strong>Justification:</strong> @Model.Justification</p>
 <p class="text-muted small">
     Requested by @Model.RequestedBy on @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")
@@ -30,6 +36,20 @@
     <div class="alert alert-danger">
         <strong>Rejected by @Model.DecidedBy:</strong> @Model.RejectionReason
     </div>
+}
+
+@if (Model.OrderedAt is DateTime orderedAt)
+{
+    <p class="text-muted small">
+        Ordered by @Model.OrderedBy on @orderedAt.ToString("dd.MM.yyyy HH:mm") (supplier #@Model.SupplierId)
+    </p>
+}
+
+@if (Model.ReceivedAt is DateTime receivedAt)
+{
+    <p class="text-muted small">
+        Received by @Model.ReceivedBy on @receivedAt.ToString("dd.MM.yyyy HH:mm")
+    </p>
 }
 
 <table class="table">

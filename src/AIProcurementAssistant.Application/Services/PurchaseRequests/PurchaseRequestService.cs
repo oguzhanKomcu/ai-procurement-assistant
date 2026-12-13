@@ -3,6 +3,7 @@ using AIProcurementAssistant.Application.Common;
 using AIProcurementAssistant.Application.DTOs.PurchaseRequests;
 using AIProcurementAssistant.Domain.Common;
 using AIProcurementAssistant.Domain.Entities;
+using AIProcurementAssistant.Domain.Enums;
 
 namespace AIProcurementAssistant.Application.Services.PurchaseRequests;
 
@@ -66,25 +67,36 @@ public class PurchaseRequestService : IPurchaseRequestService
     }
 
     /// <summary>
-    /// Creates a draft request. Fails if the supplier does not exist.
-    /// Taslak talep oluşturur. Tedarikçi yoksa başarısız olur.
+    /// Creates a draft department request with its items in one save. Fails if a product does not exist.
+    /// Taslak departman talebini satırlarıyla tek kayıtta oluşturur. Ürün yoksa başarısız olur.
     /// </summary>
     public async Task<Result<int>> CreateAsync(CreatePurchaseRequestRequest request, string userId,
         bool createdByAgent = false, CancellationToken cancellationToken = default)
     {
-        // Supplier is optional; check only if given. / Tedarikçi isteğe bağlı; verildiyse kontrol et.
-        if (request.SupplierId.HasValue
-            && !await _suppliers.ExistsAsync(request.SupplierId.Value, cancellationToken))
+        if (request.Items.Count == 0)
         {
-            return Result<int>.Failure("Supplier not found.");
+            return Result<int>.Failure("Add at least one item.");
         }
 
         try
         {
             // Status is always Draft; the domain decides. / Durum her zaman Draft; Domain karar verir.
-            var purchaseRequest = new PurchaseRequest(request.Title, request.Justification, userId,
-                request.SupplierId, createdByAgent);
+            var purchaseRequest = new PurchaseRequest(RequestType.Department, request.Title, request.Justification,
+                userId, createdByAgent);
 
+            foreach (var item in request.Items)
+            {
+                var product = await _products.GetByIdAsync(item.ProductId, cancellationToken);
+                if (product is null)
+                {
+                    return Result<int>.Failure($"Product {item.ProductId} not found.");
+                }
+
+                // Price comes from the product, not the UI. / Fiyat UI'dan değil, üründen gelir.
+                purchaseRequest.AddItem(product.Id, item.Quantity, product.Name, product.UnitPrice);
+            }
+
+            // One save for the request and its items (atomic). / Talep ve satırları için tek kayıt (atomik).
             await _requests.AddAsync(purchaseRequest, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -261,15 +273,16 @@ public class PurchaseRequestService : IPurchaseRequestService
     /// Talebi liste DTO'suna çevirir.
     /// </summary>
     private static PurchaseRequestSummaryDto ToSummaryDto(PurchaseRequest r) => new(
-        r.Id, r.Title, r.Status, r.TotalAmount, r.Items.Count, r.CreatedByAgent, r.CreatedAt);
+        r.Id, r.Type, r.Title, r.Status, r.TotalAmount, r.Items.Count, r.CreatedByAgent, r.CreatedAt);
 
     /// <summary>
     /// Maps a request to a detail DTO with lines.
     /// Talebi satırlarıyla birlikte detay DTO'suna çevirir.
     /// </summary>
     private static PurchaseRequestDto ToDto(PurchaseRequest r) => new(
-        r.Id, r.Title, r.Justification, r.RequestedBy, r.Status, r.SupplierId, r.CreatedByAgent,
-        r.CreatedAt, r.SubmittedAt, r.DecidedBy, r.DecidedAt, r.RejectionReason, r.TotalAmount,
+        r.Id, r.Type, r.Title, r.Justification, r.RequestedBy, r.Status, r.SupplierId, r.CreatedByAgent,
+        r.CreatedAt, r.SubmittedAt, r.DecidedBy, r.DecidedAt, r.RejectionReason,
+        r.OrderedBy, r.OrderedAt, r.ReceivedBy, r.ReceivedAt, r.TotalAmount,
         r.Items.Select(i => new PurchaseRequestItemDto(
             i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.LineTotal)).ToList());
 

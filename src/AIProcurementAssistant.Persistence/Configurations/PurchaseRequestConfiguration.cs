@@ -30,6 +30,14 @@ public class PurchaseRequestConfiguration : IEntityTypeConfiguration<PurchaseReq
         builder.Property(r => r.RejectionReason)
             .HasMaxLength(1000);
 
+        builder.HasIndex(r => r.Type);
+
+        builder.Property(r => r.OrderedBy)
+            .HasMaxLength(450);
+
+        builder.Property(r => r.ReceivedBy)
+            .HasMaxLength(450);
+
         builder.Ignore(r => r.TotalAmount);
 
         builder.HasIndex(r => r.RequestedBy);

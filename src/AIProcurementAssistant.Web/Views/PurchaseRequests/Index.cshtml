@@ -4,13 +4,14 @@
 @{
     ViewData["Title"] = "Purchase Requests";
 }
-
 <div>
 <h1 class="h3">Purchase Requests</h1>
+    <a asp-action="Create" class="btn btn-primary">+ New Request</a>
     <table class="table table-striped">
     <thead>
         <tr>
                 <th>Title</th>
+                <th>Type</th>
                 <th> Status</th>
                 <th>ItemCount</th>
                 <th>TotalAmount</th>
@@ -23,6 +24,7 @@
         {
             <tr>
                 <td>@request.Title</td>
+                <td>@request.Type</td>
                 <td>@request.Status</td>
                 <td>@request.ItemCount</td>
                 <td>@request.TotalAmount</td>

@@ -3,6 +3,11 @@ using AIProcurementAssistant.Domain.Enums;
 
 namespace AIProcurementAssistant.Domain.Entities;
 
+/// <summary>
+/// A purchase request from a department or from the purchasing team (stock refill).
+/// Flow: Draft → Submitted → Approved → Ordered → Received, or Submitted → Rejected.
+/// Departmandan veya satın alma ekibinden (stok yenileme) gelen satın alma talebi.
+/// </summary>
 public class PurchaseRequest : BaseEntity
 {
     // Talep satırları. Dışarıdan sadece Items ile okunur.
@@ -15,26 +20,36 @@ public class PurchaseRequest : BaseEntity
     private PurchaseRequest() { }
 
     /// <summary>
-    /// Creates a new request. Always starts as Draft.
-    /// Yeni talep oluşturur. Her zaman Draft olarak başlar.
+    /// Creates a new request. Always starts as Draft. The supplier is chosen later by purchasing (PlaceOrder).
+    /// Yeni talep oluşturur. Her zaman Draft olarak başlar. Tedarikçiyi sonra satın alma seçer (PlaceOrder).
     /// </summary>
-    public PurchaseRequest(string title, string justification, string requestedBy,
-        int? supplierId = null, bool createdByAgent = false)
+    public PurchaseRequest(RequestType type, string title, string justification, string requestedBy,
+        bool createdByAgent = false)
     {
+        if (!Enum.IsDefined(type))
+        {
+            throw new DomainException($"Unknown request type: {type}.");
+        }
+
         ValidateRequired(title, "Title");
         ValidateRequired(justification, "Justification");
         ValidateRequired(requestedBy, "Requester");
-        ValidateSupplierId(supplierId);
 
+        Type = type;
         Title = title;
         Justification = justification;
         RequestedBy = requestedBy;
-        SupplierId = supplierId;
         CreatedByAgent = createdByAgent;
 
         // Durum dışarıdan alınmaz. Agent dahil herkes Draft ile başlar.
         Status = PurchaseRequestStatus.Draft;
     }
+
+    /// <summary>
+    /// Department need or stock replenishment.
+    /// Departman ihtiyacı veya stok yenileme.
+    /// </summary>
+    public RequestType Type { get; private set; }
 
     /// <summary>
     /// Short title of the request.
@@ -55,20 +70,20 @@ public class PurchaseRequest : BaseEntity
     public string RequestedBy { get; private set; } = null!;
 
     /// <summary>
-    /// Current status. Changes only via Submit, Approve, Reject.
-    /// Güncel durum. Sadece Submit, Approve, Reject ile değişir.
+    /// Current status. Changes only via the workflow methods.
+    /// Güncel durum. Sadece akış metotlarıyla değişir.
     /// </summary>
     public PurchaseRequestStatus Status { get; private set; }
 
     /// <summary>
-    /// Optional supplier id.
-    /// İsteğe bağlı tedarikçi Id'si.
+    /// Supplier chosen by purchasing when ordering. Null before Ordered.
+    /// Sipariş verilirken satın almanın seçtiği tedarikçi. Ordered öncesinde null.
     /// </summary>
     public int? SupplierId { get; private set; }
 
     /// <summary>
-    /// Supplier navigation. Null if not selected.
-    /// Tedarikçi bağlantısı. Seçilmediyse null.
+    /// Supplier navigation. Null if not ordered yet.
+    /// Tedarikçi bağlantısı. Henüz sipariş verilmediyse null.
     /// </summary>
     public Supplier? Supplier { get; private set; }
 
@@ -103,6 +118,30 @@ public class PurchaseRequest : BaseEntity
     public string? RejectionReason { get; private set; }
 
     /// <summary>
+    /// Id of the purchasing user who placed the order.
+    /// Siparişi veren satın alma kullanıcısının Id'si.
+    /// </summary>
+    public string? OrderedBy { get; private set; }
+
+    /// <summary>
+    /// When the order was placed.
+    /// Siparişin verildiği zaman.
+    /// </summary>
+    public DateTime? OrderedAt { get; private set; }
+
+    /// <summary>
+    /// Id of the user who received the goods.
+    /// Malları teslim alan kullanıcının Id'si.
+    /// </summary>
+    public string? ReceivedBy { get; private set; }
+
+    /// <summary>
+    /// When the goods arrived.
+    /// Malların teslim alındığı zaman.
+    /// </summary>
+    public DateTime? ReceivedAt { get; private set; }
+
+    /// <summary>
     /// Request lines. Read-only.
     /// Talep satırları. Sadece okunabilir.
     /// </summary>
@@ -123,7 +162,9 @@ public class PurchaseRequest : BaseEntity
         EnsureStatus(PurchaseRequestStatus.Draft);
 
         if (_items.Any(i => i.ProductId == productId))
+        {
             throw new DomainException($"Product {productId} is already in this request.");
+        }
 
         _items.Add(new PurchaseRequestItem(productId, quantity, productName, unitPrice));
     }
@@ -147,7 +188,9 @@ public class PurchaseRequest : BaseEntity
         EnsureStatus(PurchaseRequestStatus.Draft);
 
         if (_items.Count == 0)
+        {
             throw new DomainException("Cannot submit a request with no items.");
+        }
 
         Status = PurchaseRequestStatus.Submitted;
         SubmittedAt = DateTime.UtcNow;
@@ -184,13 +227,49 @@ public class PurchaseRequest : BaseEntity
     }
 
     /// <summary>
+    /// Purchasing chooses the supplier and places the order. Only after approval.
+    /// Satın alma tedarikçiyi seçer ve siparişi verir. Sadece onaydan sonra.
+    /// </summary>
+    public void PlaceOrder(int supplierId, string buyerId)
+    {
+        EnsureStatus(PurchaseRequestStatus.Approved);
+        ValidateRequired(buyerId, "Buyer");
+
+        if (supplierId <= 0)
+        {
+            throw new DomainException("Supplier id must be greater than zero.");
+        }
+
+        Status = PurchaseRequestStatus.Ordered;
+        SupplierId = supplierId;
+        OrderedBy = buyerId;
+        OrderedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Marks the goods as arrived. Only after ordering. The stock increase for replenishment is done by the service.
+    /// Malları teslim alındı olarak işaretler. Sadece siparişten sonra. Stok yenilemede stok artışını servis yapar.
+    /// </summary>
+    public void MarkReceived(string receiverId)
+    {
+        EnsureStatus(PurchaseRequestStatus.Ordered);
+        ValidateRequired(receiverId, "Receiver");
+
+        Status = PurchaseRequestStatus.Received;
+        ReceivedBy = receiverId;
+        ReceivedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
     /// Throws if the request is not in the expected status.
     /// Talep beklenen durumda değilse hata fırlatır.
     /// </summary>
     private void EnsureStatus(PurchaseRequestStatus expected)
     {
         if (Status != expected)
+        {
             throw new DomainException($"This action requires status {expected}, but the request is {Status}.");
+        }
     }
 
     /// <summary>
@@ -202,7 +281,9 @@ public class PurchaseRequest : BaseEntity
         ValidateRequired(approverId, "Approver");
 
         if (approverId == RequestedBy)
+        {
             throw new DomainException("You cannot approve or reject your own request.");
+        }
     }
 
     /// <summary>
@@ -222,16 +303,8 @@ public class PurchaseRequest : BaseEntity
     private static void ValidateRequired(string value, string fieldName)
     {
         if (string.IsNullOrWhiteSpace(value))
+        {
             throw new DomainException($"{fieldName} cannot be empty.");
-    }
-
-    /// <summary>
-    /// Throws if a supplier id is given but not positive.
-    /// Tedarikçi Id'si verilmiş ama pozitif değilse hata fırlatır.
-    /// </summary>
-    private static void ValidateSupplierId(int? supplierId)
-    {
-        if (supplierId.HasValue && supplierId.Value <= 0)
-            throw new DomainException("Supplier id must be greater than zero.");
+        }
     }
 }
