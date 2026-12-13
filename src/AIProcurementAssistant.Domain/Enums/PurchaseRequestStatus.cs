@@ -21,5 +21,11 @@ public enum PurchaseRequestStatus
     /// The goods arrived.
     /// Mallar teslim alındı.
     /// </summary>
-    Received = 6
+    Received = 6,
+
+    /// <summary>
+    /// Given from warehouse stock; nothing was bought. Department requests only.
+    /// Depo stoğundan verildi; satın alma yapılmadı. Sadece departman talepleri.
+    /// </summary>
+    Fulfilled = 7
 }

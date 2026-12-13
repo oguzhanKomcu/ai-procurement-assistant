@@ -137,7 +137,17 @@ public static class DbSeeder
         ordered.AddItem(monitor.Id, 1, monitor.Name, monitor.UnitPrice);
         ordered.Submit();
         ordered.Approve(DepartmentManager);
-        ordered.PlaceOrder(techSupplier.Id, Buyer);
+        ordered.PlaceOrder(techSupplier.Id, Buyer, PricesOf(techSupplier));
+
+        // Fulfilled: enough stock, so it was given from the warehouse. / Stok yeterli, depodan verildi.
+        var stapler = products[2];
+        var fulfilled = new PurchaseRequest(RequestType.Department, "Stapler for reception",
+            "The reception desk has no stapler.", Requester);
+        fulfilled.AddItem(stapler.Id, 1, stapler.Name, stapler.UnitPrice);
+        fulfilled.Submit();
+        fulfilled.Approve(DepartmentManager);
+        fulfilled.FulfillFromStock(Buyer);
+        stapler.DecreaseStock(1, "Given to: Stapler for reception");
 
         // --- Replenishment requests (Zeynep → purchasing manager) / Stok yenileme talepleri (Zeynep → satın alma yöneticisi) ---
 
@@ -153,11 +163,20 @@ public static class DbSeeder
         penRefill.AddItem(pen.Id, 100, pen.Name, pen.UnitPrice);
         penRefill.Submit();
         penRefill.Approve(PurchasingManager);
-        penRefill.PlaceOrder(officeSupplier.Id, Buyer);
+        penRefill.PlaceOrder(officeSupplier.Id, Buyer, PricesOf(officeSupplier));
         penRefill.MarkReceived(Buyer);
         pen.IncreaseStock(100, "Received: Blue pen restock");
 
-        context.PurchaseRequests.AddRange(draft, submitted, approved, rejected, ordered, paperRefill, penRefill);
+        context.PurchaseRequests.AddRange(draft, submitted, approved, rejected, ordered, fulfilled, paperRefill, penRefill);
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Product id → price list of a supplier.
+    /// Bir tedarikçinin ürün Id → fiyat listesi.
+    /// </summary>
+    private static Dictionary<int, decimal> PricesOf(Supplier supplier)
+    {
+        return supplier.Products.ToDictionary(sp => sp.ProductId, sp => sp.Price);
     }
 }

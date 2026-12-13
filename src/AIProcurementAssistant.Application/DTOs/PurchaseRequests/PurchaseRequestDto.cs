@@ -24,5 +24,8 @@ public record PurchaseRequestDto(
     DateTime? OrderedAt,
     string? ReceivedBy,
     DateTime? ReceivedAt,
+    string? FulfilledBy,
+    DateTime? FulfilledAt,
     decimal TotalAmount,
+    decimal? OrderedTotalAmount,
     IReadOnlyList<PurchaseRequestItemDto> Items);

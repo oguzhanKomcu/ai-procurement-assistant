@@ -282,8 +282,10 @@ public class PurchaseRequestService : IPurchaseRequestService
     private static PurchaseRequestDto ToDto(PurchaseRequest r) => new(
         r.Id, r.Type, r.Title, r.Justification, r.RequestedBy, r.Status, r.SupplierId, r.CreatedByAgent,
         r.CreatedAt, r.SubmittedAt, r.DecidedBy, r.DecidedAt, r.RejectionReason,
-        r.OrderedBy, r.OrderedAt, r.ReceivedBy, r.ReceivedAt, r.TotalAmount,
+        r.OrderedBy, r.OrderedAt, r.ReceivedBy, r.ReceivedAt, r.FulfilledBy, r.FulfilledAt,
+        r.TotalAmount, r.OrderedTotalAmount,
         r.Items.Select(i => new PurchaseRequestItemDto(
-            i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.LineTotal)).ToList());
+            i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.LineTotal,
+            i.OrderedUnitPrice, i.OrderedLineTotal)).ToList());
 
 }

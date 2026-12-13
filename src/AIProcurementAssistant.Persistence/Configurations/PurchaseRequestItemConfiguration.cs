@@ -17,6 +17,11 @@ public class PurchaseRequestItemConfiguration : IEntityTypeConfiguration<Purchas
 
         builder.Ignore(i => i.LineTotal);
 
+        builder.Property(i => i.OrderedUnitPrice)
+               .HasPrecision(18, 2);
+
+        builder.Ignore(i => i.OrderedLineTotal);
+
         builder.Property(i => i.ProductName)
        .HasMaxLength(200).IsRequired();
 

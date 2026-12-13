@@ -38,6 +38,11 @@ public class PurchaseRequestConfiguration : IEntityTypeConfiguration<PurchaseReq
         builder.Property(r => r.ReceivedBy)
             .HasMaxLength(450);
 
+        builder.Property(r => r.FulfilledBy)
+            .HasMaxLength(450);
+
+        builder.Ignore(r => r.OrderedTotalAmount);
+
         builder.Ignore(r => r.TotalAmount);
 
         builder.HasIndex(r => r.RequestedBy);

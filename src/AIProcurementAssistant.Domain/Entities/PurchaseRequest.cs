@@ -5,7 +5,7 @@ namespace AIProcurementAssistant.Domain.Entities;
 
 /// <summary>
 /// A purchase request from a department or from the purchasing team (stock refill).
-/// Flow: Draft → Submitted → Approved → Ordered → Received, or Submitted → Rejected.
+/// Flow: Draft → Submitted → Approved → Ordered → Received, or Approved → Fulfilled (from stock), or Submitted → Rejected.
 /// Departmandan veya satın alma ekibinden (stok yenileme) gelen satın alma talebi.
 /// </summary>
 public class PurchaseRequest : BaseEntity
@@ -142,6 +142,18 @@ public class PurchaseRequest : BaseEntity
     public DateTime? ReceivedAt { get; private set; }
 
     /// <summary>
+    /// Id of the user who gave the items from stock.
+    /// Ürünleri depodan veren kullanıcının Id'si.
+    /// </summary>
+    public string? FulfilledBy { get; private set; }
+
+    /// <summary>
+    /// When the items were given from stock.
+    /// Ürünlerin depodan verildiği zaman.
+    /// </summary>
+    public DateTime? FulfilledAt { get; private set; }
+
+    /// <summary>
     /// Request lines. Read-only.
     /// Talep satırları. Sadece okunabilir.
     /// </summary>
@@ -152,6 +164,14 @@ public class PurchaseRequest : BaseEntity
     /// Satır toplamlarının toplamı. Hesaplanır, saklanmaz.
     /// </summary>
     public decimal TotalAmount => _items.Sum(i => i.LineTotal);
+
+    /// <summary>
+    /// Real total with supplier prices. Null before ordering.
+    /// Tedarikçi fiyatlarıyla gerçek toplam. Sipariş öncesinde null.
+    /// </summary>
+    public decimal? OrderedTotalAmount => Status is PurchaseRequestStatus.Ordered or PurchaseRequestStatus.Received
+        ? _items.Sum(i => i.OrderedLineTotal ?? 0)
+        : null;
 
     /// <summary>
     /// Adds a line. Only in Draft. Throws if the product is already added.
@@ -228,9 +248,12 @@ public class PurchaseRequest : BaseEntity
 
     /// <summary>
     /// Purchasing chooses the supplier and places the order. Only after approval.
+    /// The supplier must sell every item; its prices are stored on the lines.
     /// Satın alma tedarikçiyi seçer ve siparişi verir. Sadece onaydan sonra.
+    /// Tedarikçi her ürünü satmalı; fiyatları satırlara yazılır.
     /// </summary>
-    public void PlaceOrder(int supplierId, string buyerId)
+    /// <param name="supplierPrices">Product id → this supplier's price (from SupplierProduct). / Ürün Id → bu tedarikçinin fiyatı.</param>
+    public void PlaceOrder(int supplierId, string buyerId, IReadOnlyDictionary<int, decimal> supplierPrices)
     {
         EnsureStatus(PurchaseRequestStatus.Approved);
         ValidateRequired(buyerId, "Buyer");
@@ -238,6 +261,19 @@ public class PurchaseRequest : BaseEntity
         if (supplierId <= 0)
         {
             throw new DomainException("Supplier id must be greater than zero.");
+        }
+
+        // Check every line first, then change anything. / Önce tüm satırları kontrol et, sonra değiştir.
+        var missing = _items.Where(i => !supplierPrices.ContainsKey(i.ProductId)).ToList();
+        if (missing.Count > 0)
+        {
+            var names = string.Join(", ", missing.Select(i => i.ProductName));
+            throw new DomainException($"This supplier does not sell: {names}.");
+        }
+
+        foreach (var item in _items)
+        {
+            item.SetOrderedUnitPrice(supplierPrices[item.ProductId]);
         }
 
         Status = PurchaseRequestStatus.Ordered;
@@ -258,6 +294,27 @@ public class PurchaseRequest : BaseEntity
         Status = PurchaseRequestStatus.Received;
         ReceivedBy = receiverId;
         ReceivedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Gives the items from warehouse stock instead of buying. Department requests only, after approval.
+    /// The stock decrease is done by the service.
+    /// Satın almak yerine ürünleri depodan verir. Sadece departman talepleri, onaydan sonra.
+    /// Stok düşüşünü servis yapar.
+    /// </summary>
+    public void FulfillFromStock(string fulfilledBy)
+    {
+        EnsureStatus(PurchaseRequestStatus.Approved);
+        ValidateRequired(fulfilledBy, "Fulfilled by");
+
+        if (Type != RequestType.Department)
+        {
+            throw new DomainException("Only department requests can be fulfilled from stock.");
+        }
+
+        Status = PurchaseRequestStatus.Fulfilled;
+        FulfilledBy = fulfilledBy;
+        FulfilledAt = DateTime.UtcNow;
     }
 
     /// <summary>

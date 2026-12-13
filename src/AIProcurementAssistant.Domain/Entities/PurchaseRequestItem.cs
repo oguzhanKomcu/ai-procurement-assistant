@@ -71,6 +71,28 @@ public class PurchaseRequestItem : BaseEntity
     public decimal LineTotal => Quantity * UnitPrice;
 
     /// <summary>
+    /// Real price from the chosen supplier. Set when the order is placed; null before.
+    /// Seçilen tedarikçinin gerçek fiyatı. Sipariş verilince dolar; öncesinde null.
+    /// </summary>
+    public decimal? OrderedUnitPrice { get; private set; }
+
+    /// <summary>
+    /// Ordered price × quantity. Null before ordering.
+    /// Sipariş fiyatı × adet. Sipariş öncesinde null.
+    /// </summary>
+    public decimal? OrderedLineTotal => OrderedUnitPrice * Quantity;
+
+    /// <summary>
+    /// Stores the supplier price. Called only by PurchaseRequest.PlaceOrder.
+    /// Tedarikçi fiyatını kaydeder. Sadece PurchaseRequest.PlaceOrder çağırır.
+    /// </summary>
+    internal void SetOrderedUnitPrice(decimal price)
+    {
+        ValidateUnitPrice(price);
+        OrderedUnitPrice = price;
+    }
+
+    /// <summary>
     /// Throws if the product id is not positive.
     /// Ürün Id'si pozitif değilse hata fırlatır.
     /// </summary>

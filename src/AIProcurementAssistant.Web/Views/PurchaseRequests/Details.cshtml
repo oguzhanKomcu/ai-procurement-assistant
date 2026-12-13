@@ -13,6 +13,7 @@
         PurchaseRequestStatus.Rejected => "bg-danger",
         PurchaseRequestStatus.Ordered => "bg-info text-dark",
         PurchaseRequestStatus.Received => "bg-primary",
+        PurchaseRequestStatus.Fulfilled => "bg-primary",
         _ => "bg-light text-dark"
     };
 }
@@ -52,6 +53,19 @@
     </p>
 }
 
+@if (Model.FulfilledAt is DateTime fulfilledAt)
+{
+    <p class="text-muted small">
+        Given from stock by @Model.FulfilledBy on @fulfilledAt.ToString("dd.MM.yyyy HH:mm")
+    </p>
+}
+
+@{
+    // After ordering, show the real supplier prices next to the estimate.
+    // Sipariş sonrası, tahminin yanında gerçek tedarikçi fiyatlarını göster.
+    var isOrdered = Model.OrderedTotalAmount.HasValue;
+}
+
 <table class="table">
     <thead>
         <tr>
@@ -59,6 +73,11 @@
             <th class="text-end">Qty</th>
             <th class="text-end">Unit Price</th>
             <th class="text-end">Line Total</th>
+            @if (isOrdered)
+            {
+                <th class="text-end">Ordered Price</th>
+                <th class="text-end">Ordered Total</th>
+            }
         </tr>
     </thead>
     <tbody>
@@ -69,6 +88,11 @@
                 <td class="text-end">@item.Quantity</td>
                 <td class="text-end">@item.UnitPrice.ToString("N2") ₺</td>
                 <td class="text-end">@item.LineTotal.ToString("N2") ₺</td>
+                @if (isOrdered)
+                {
+                    <td class="text-end">@item.OrderedUnitPrice?.ToString("N2") ₺</td>
+                    <td class="text-end">@item.OrderedLineTotal?.ToString("N2") ₺</td>
+                }
             </tr>
         }
     </tbody>
@@ -76,6 +100,11 @@
         <tr>
             <th colspan="3" class="text-end">Total:</th>
             <th class="text-end">@Model.TotalAmount.ToString("N2") ₺</th>
+            @if (isOrdered)
+            {
+                <th></th>
+                <th class="text-end">@Model.OrderedTotalAmount?.ToString("N2") ₺</th>
+            }
         </tr>
     </tfoot>
 </table>
