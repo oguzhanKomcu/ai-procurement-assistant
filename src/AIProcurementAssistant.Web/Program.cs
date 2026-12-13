@@ -1,5 +1,7 @@
-using AIProcurementAssistant.Persistence;
 using AIProcurementAssistant.Application;
+using AIProcurementAssistant.Persistence;
+using AIProcurementAssistant.Persistence.Context;
+using AIProcurementAssistant.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,13 @@ builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DbSeeder.SeedAsync(context);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
