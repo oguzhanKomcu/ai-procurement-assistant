@@ -2,6 +2,7 @@ using AIProcurementAssistant.Application;
 using AIProcurementAssistant.Persistence;
 using AIProcurementAssistant.Persistence.Context;
 using AIProcurementAssistant.Persistence.Seed;
+using AIProcurementAssistant.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,7 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
-
+builder.Services.AddScoped<ICurrentUserService, FakeCurrentUserService>();
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
