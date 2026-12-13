@@ -1,0 +1,51 @@
+﻿@model ProductListViewModel
+
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3">Products</h1>
+        @if (Model.CriticalOnly)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Index">Show all</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-danger" asp-action="Index" asp-route-criticalOnly="true">Critical only</a>
+        }
+    </div>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Minimum Stock</th>
+                <th>Current Stock</th>
+                <th>Price</th>
+                <th>Is Critical</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in Model.Products)
+            {
+                <tr class="@(product.IsCritical ? "table-danger" : "")">
+                    <td>@product.Name</td>
+                    <td>@product.CategoryName</td>
+                    <td>@product.MinimumStock</td>
+                    <td>@product.CurrentStock</td>
+                    <td>@product.UnitPrice.ToString("C")</td>
+                    <td>@(product.IsCritical ? "Yes" : "No")</td>
+
+                </tr>
+
+            }
+        </tbody>
+    </table>
+
+
+
+
+
+</div>

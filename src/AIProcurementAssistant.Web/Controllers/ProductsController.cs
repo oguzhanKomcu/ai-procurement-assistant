@@ -1,4 +1,6 @@
-﻿using AIProcurementAssistant.Application.Services.Products;
+﻿using AIProcurementAssistant.Application.DTOs.Products;
+using AIProcurementAssistant.Application.Services.Products;
+using AIProcurementAssistant.Web.Models.Products;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AIProcurementAssistant.Web.Controllers;
@@ -15,17 +17,24 @@ public class ProductsController : Controller
 
     public async Task<IActionResult> Index(bool criticalOnly, CancellationToken cancellationToken)
     {
+        IReadOnlyList<ProductDto> products;
         if (criticalOnly)
         {
-            var criticalProducts = await _productService.GetCriticalAsync(cancellationToken);
-            return Content($"{criticalProducts.Count} products");
+            products = await _productService.GetCriticalAsync(cancellationToken);
         }
         else
         {
-            var allProducts = await _productService.GetAllAsync(cancellationToken);
-            return Content($"{allProducts.Count} products");
+            products = await _productService.GetAllAsync(cancellationToken);
         }
-       
+
+        var model = new ProductListViewModel
+        {
+            Products = products,
+            CriticalOnly = criticalOnly
+        };
+
+        return View(model);
+
     }
 
 
