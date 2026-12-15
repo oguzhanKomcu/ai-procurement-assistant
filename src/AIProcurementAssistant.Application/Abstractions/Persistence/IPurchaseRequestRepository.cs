@@ -19,4 +19,10 @@ public interface IPurchaseRequestRepository : IRepository<PurchaseRequest>
     /// Onay bekleyen (Submitted) talepleri en eskiden başlayarak getirir.
     /// </summary>
     Task<IReadOnlyList<PurchaseRequest>> GetPendingAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks whether the product already has an open (not received, not rejected) replenishment request.
+    /// Ürün için açık (teslim alınmamış, reddedilmemiş) bir stok yenileme talebi var mı kontrol eder.
+    /// </summary>
+    Task<bool> HasOpenReplenishmentAsync(int productId, CancellationToken cancellationToken = default);
 }

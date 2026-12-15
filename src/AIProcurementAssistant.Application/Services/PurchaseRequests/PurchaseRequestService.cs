@@ -258,6 +258,191 @@ public class PurchaseRequestService : IPurchaseRequestService
     }
 
     /// <summary>
+    /// Creates a draft replenishment request. Fails if the stock is not low or an open one already exists.
+    /// Taslak stok yenileme talebi oluşturur. Stok düşük değilse veya açık bir talep zaten varsa başarısız olur.
+    /// </summary>
+    public async Task<Result<int>> CreateReplenishmentAsync(int productId, string userId,
+        bool createdByAgent = false, CancellationToken cancellationToken = default)
+    {
+        var product = await _products.GetByIdAsync(productId, cancellationToken);
+        if (product is null)
+        {
+            return Result<int>.Failure("Product not found.");
+        }
+
+        if (!product.IsCritical)
+        {
+            return Result<int>.Failure($"{product.Name} is not low on stock.");
+        }
+
+        // Rule 4: one open replenishment per product. / Kural 4: ürün başına tek açık yenileme talebi.
+        if (await _requests.HasOpenReplenishmentAsync(productId, cancellationToken))
+        {
+            return Result<int>.Failure($"There is already an open replenishment request for {product.Name}.");
+        }
+
+        // Fill the stock up to twice the minimum. / Stoğu minimumun iki katına tamamla.
+        int quantity = product.MinimumStock * 2 - product.CurrentStock;
+        if (quantity < 1)
+        {
+            quantity = 1;
+        }
+
+        try
+        {
+            var purchaseRequest = new PurchaseRequest(RequestType.Replenishment,
+                $"Restock: {product.Name}",
+                $"Stock {product.CurrentStock} / minimum {product.MinimumStock}.",
+                userId, createdByAgent);
+
+            purchaseRequest.AddItem(product.Id, quantity, product.Name, product.UnitPrice);
+
+            await _requests.AddAsync(purchaseRequest, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Result<int>.Success(purchaseRequest.Id);
+        }
+        catch (DomainException ex)
+        {
+            return Result<int>.Failure(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Orders an approved request. Prices come from the supplier's catalog.
+    /// Onaylı talebi sipariş eder. Fiyatlar tedarikçinin kataloğundan gelir.
+    /// </summary>
+    public async Task<Result> PlaceOrderAsync(int requestId, int supplierId, string buyerId,
+        CancellationToken cancellationToken = default)
+    {
+        var purchaseRequest = await _requests.GetByIdAsync(requestId, cancellationToken);
+        if (purchaseRequest is null)
+        {
+            return Result.Failure("Request not found.");
+        }
+
+        var supplier = await _suppliers.GetByIdAsync(supplierId, cancellationToken);
+        if (supplier is null)
+        {
+            return Result.Failure("Supplier not found.");
+        }
+
+        // ProductId -> supplier price. / ÜrünId -> tedarikçi fiyatı.
+        var supplierPrices = new Dictionary<int, decimal>();
+        foreach (var supplierProduct in supplier.Products)
+        {
+            supplierPrices[supplierProduct.ProductId] = supplierProduct.Price;
+        }
+
+        try
+        {
+            // Domain checks status and that the supplier sells every item.
+            // Domain, durumu ve tedarikçinin her kalemi sattığını kontrol eder.
+            purchaseRequest.PlaceOrder(supplier.Id, buyerId, supplierPrices);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DomainException ex)
+        {
+            return Result.Failure(ex.Message);
+        }
+        catch (ConcurrencyException)
+        {
+            return Result.Failure("This request was updated by someone else. Please reload and try again.");
+        }
+    }
+
+    /// <summary>
+    /// Gives an approved department request from stock. All items or nothing.
+    /// Onaylı departman talebini stoktan verir. Ya tüm kalemler ya hiçbiri.
+    /// </summary>
+    public async Task<Result> FulfillFromStockAsync(int requestId, string userId,
+        CancellationToken cancellationToken = default)
+    {
+        var purchaseRequest = await _requests.GetByIdAsync(requestId, cancellationToken);
+        if (purchaseRequest is null)
+        {
+            return Result.Failure("Request not found.");
+        }
+
+        try
+        {
+            // Status and type are checked first. / Önce durum ve tip kontrol edilir.
+            purchaseRequest.FulfillFromStock(userId);
+
+            foreach (var item in purchaseRequest.Items)
+            {
+                var product = await _products.GetByIdAsync(item.ProductId, cancellationToken);
+                if (product is null)
+                {
+                    return Result.Failure($"Product {item.ProductId} not found.");
+                }
+
+                // Throws if stock is not enough. / Stok yetmezse hata fırlatır.
+                product.DecreaseStock(item.Quantity, $"Given for request #{purchaseRequest.Id}");
+            }
+
+            // One save: request status and all stock changes together. / Tek kayıt: talep durumu ve tüm stok değişiklikleri birlikte.
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DomainException ex)
+        {
+            return Result.Failure(ex.Message);
+        }
+        catch (ConcurrencyException)
+        {
+            return Result.Failure("This request was updated by someone else. Please reload and try again.");
+        }
+    }
+
+    /// <summary>
+    /// Marks an ordered request as received. Replenishment items go into stock.
+    /// Sipariş edilen talebi teslim alındı yapar. Stok yenileme kalemleri stoğa girer.
+    /// </summary>
+    public async Task<Result> ReceiveAsync(int requestId, string receiverId,
+        CancellationToken cancellationToken = default)
+    {
+        var purchaseRequest = await _requests.GetByIdAsync(requestId, cancellationToken);
+        if (purchaseRequest is null)
+        {
+            return Result.Failure("Request not found.");
+        }
+
+        try
+        {
+            purchaseRequest.MarkReceived(receiverId);
+
+            // Department items go to the requester, not to the warehouse.
+            // Departman kalemleri depoya değil, talep sahibine gider.
+            if (purchaseRequest.Type == RequestType.Replenishment)
+            {
+                foreach (var item in purchaseRequest.Items)
+                {
+                    var product = await _products.GetByIdAsync(item.ProductId, cancellationToken);
+                    if (product is null)
+                    {
+                        return Result.Failure($"Product {item.ProductId} not found.");
+                    }
+
+                    product.IncreaseStock(item.Quantity, $"Received for request #{purchaseRequest.Id}");
+                }
+            }
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DomainException ex)
+        {
+            return Result.Failure(ex.Message);
+        }
+        catch (ConcurrencyException)
+        {
+            return Result.Failure("This request was updated by someone else. Please reload and try again.");
+        }
+    }
+
+    /// <summary>
     /// Returns a failure if the user is not the owner.
     /// Kullanıcı talebin sahibi değilse başarısız sonuç döner.
     /// </summary>

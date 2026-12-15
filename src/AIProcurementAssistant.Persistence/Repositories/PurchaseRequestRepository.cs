@@ -39,4 +39,18 @@ public class PurchaseRequestRepository : Repository<PurchaseRequest>, IPurchaseR
             .OrderBy(r => r.SubmittedAt)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<bool> HasOpenReplenishmentAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        // Open = still moving in the flow. Received and Rejected are finished.
+        // Açık = akışta hâlâ ilerliyor. Received ve Rejected bitmiş sayılır.
+        return Context.PurchaseRequests.AnyAsync(r =>
+            r.Type == RequestType.Replenishment
+            && (r.Status == PurchaseRequestStatus.Draft
+                || r.Status == PurchaseRequestStatus.Submitted
+                || r.Status == PurchaseRequestStatus.Approved
+                || r.Status == PurchaseRequestStatus.Ordered)
+            && r.Items.Any(i => i.ProductId == productId),
+            cancellationToken);
+    }
 }

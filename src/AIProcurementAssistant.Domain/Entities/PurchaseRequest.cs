@@ -169,9 +169,28 @@ public class PurchaseRequest : BaseEntity
     /// Real total with supplier prices. Null before ordering.
     /// Tedarikçi fiyatlarıyla gerçek toplam. Sipariş öncesinde null.
     /// </summary>
-    public decimal? OrderedTotalAmount => Status is PurchaseRequestStatus.Ordered or PurchaseRequestStatus.Received
-        ? _items.Sum(i => i.OrderedLineTotal ?? 0)
-        : null;
+    public decimal? OrderedTotalAmount
+    {
+        get
+        {
+            // No order yet, so there is no real price. / Henüz sipariş yok, gerçek fiyat da yok.
+            if (Status != PurchaseRequestStatus.Ordered && Status != PurchaseRequestStatus.Received)
+            {
+                return null;
+            }
+
+            decimal total = 0;
+            foreach (var item in _items)
+            {
+                if (item.OrderedLineTotal.HasValue)
+                {
+                    total += item.OrderedLineTotal.Value;
+                }
+            }
+
+            return total;
+        }
+    }
 
     /// <summary>
     /// Adds a line. Only in Draft. Throws if the product is already added.

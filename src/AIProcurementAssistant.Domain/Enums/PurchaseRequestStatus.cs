@@ -6,9 +6,28 @@
 /// </summary>
 public enum PurchaseRequestStatus
 {
+    /// <summary>
+    /// Created but not sent yet; the requester can still add or remove items.
+    /// Oluşturuldu ama henüz gönderilmedi; talep sahibi kalem ekleyip çıkarabilir.
+    /// </summary>
     Draft = 1,
+
+    /// <summary>
+    /// Sent for approval; items can no longer be changed.
+    /// Onaya gönderildi; kalemler artık değiştirilemez.
+    /// </summary>
     Submitted = 2,
+
+    /// <summary>
+    /// The manager approved it; waiting for purchasing to order or give from stock.
+    /// Yönetici onayladı; satın almanın sipariş vermesi veya stoktan vermesi bekleniyor.
+    /// </summary>
     Approved = 3,
+
+    /// <summary>
+    /// The manager rejected it with a reason. This is a final state.
+    /// Yönetici bir gerekçeyle reddetti. Bu son durumdur.
+    /// </summary>
     Rejected = 4,
 
     /// <summary>

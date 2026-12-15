@@ -62,4 +62,28 @@ public interface IPurchaseRequestService
     /// Talebi sebep belirterek reddeder.
     /// </summary>
     Task<Result> RejectAsync(int requestId, RejectPurchaseRequestRequest request, string approverId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a draft replenishment request for a low-stock product. Returns the new id.
+    /// Stoğu azalan bir ürün için taslak stok yenileme talebi oluşturur. Yeni Id'yi döner.
+    /// </summary>
+    Task<Result<int>> CreateReplenishmentAsync(int productId, string userId, bool createdByAgent = false, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Orders an approved request from a supplier at the supplier's prices.
+    /// Onaylı talebi tedarikçinin fiyatlarıyla tedarikçiden sipariş eder.
+    /// </summary>
+    Task<Result> PlaceOrderAsync(int requestId, int supplierId, string buyerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives an approved department request from stock. Stock decreases.
+    /// Onaylı departman talebini stoktan karşılar. Stok azalır.
+    /// </summary>
+    Task<Result> FulfillFromStockAsync(int requestId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Marks an ordered request as received. Stock increases for replenishment requests.
+    /// Sipariş edilen talebi teslim alındı yapar. Stok yenileme taleplerinde stok artar.
+    /// </summary>
+    Task<Result> ReceiveAsync(int requestId, string receiverId, CancellationToken cancellationToken = default);
 }
