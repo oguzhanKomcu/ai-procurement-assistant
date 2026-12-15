@@ -1,6 +1,8 @@
-﻿using AIProcurementAssistant.Application.DTOs.PurchaseRequests;
+﻿using AIProcurementAssistant.Application.Common;
+using AIProcurementAssistant.Application.DTOs.PurchaseRequests;
 using AIProcurementAssistant.Application.Services.Products;
 using AIProcurementAssistant.Application.Services.PurchaseRequests;
+using AIProcurementAssistant.Domain.Enums;
 using AIProcurementAssistant.Web.Models.PurchaseRequests;
 using AIProcurementAssistant.Web.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -9,8 +11,8 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace AIProcurementAssistant.Web.Controllers;
 
 /// <summary>
-/// Shows and creates the current user's purchase requests.
-/// Giriş yapan kullanıcının satın alma taleplerini gösterir ve oluşturur.
+/// Shows, creates and edits the current user's purchase requests.
+/// Giriş yapan kullanıcının satın alma taleplerini gösterir, oluşturur ve düzenler.
 /// </summary>
 public class PurchaseRequestsController : Controller
 {
@@ -42,13 +44,32 @@ public class PurchaseRequestsController : Controller
             return NotFound();
         }
 
-        return View(result.Value);
+        var request = result.Value;
+        var model = new PurchaseRequestDetailsViewModel
+        {
+            Request = request,
+
+            // Only the owner can edit, and only while it is a draft. / Sadece sahibi düzenler, o da taslakken.
+            CanEdit = request.Status == PurchaseRequestStatus.Draft
+                && request.RequestedBy == _currentUserService.UserId
+        };
+
+        // The dropdown is needed only when the form is shown. / Açılır liste sadece form görünürse lazım.
+        if (model.CanEdit)
+        {
+            model.Products = await GetProductOptionsAsync(cancellationToken);
+        }
+
+        return View(model);
     }
 
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        var model = new CreatePurchaseRequestViewModel();
-        await LoadProductsAsync(model, cancellationToken);
+        var model = new CreatePurchaseRequestViewModel
+        {
+            Products = await GetProductOptionsAsync(cancellationToken)
+        };
+
         return View(model);
     }
 
@@ -58,7 +79,7 @@ public class PurchaseRequestsController : Controller
     {
         if (!ModelState.IsValid)
         {
-            await LoadProductsAsync(model, cancellationToken);
+            model.Products = await GetProductOptionsAsync(cancellationToken);
             return View(model);
         }
 
@@ -73,7 +94,7 @@ public class PurchaseRequestsController : Controller
         if (result.IsFailure)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "The request could not be created.");
-            await LoadProductsAsync(model, cancellationToken);
+            model.Products = await GetProductOptionsAsync(cancellationToken);
             return View(model);
         }
 
@@ -81,13 +102,68 @@ public class PurchaseRequestsController : Controller
         return RedirectToAction(nameof(Details), new { id = result.Value });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddItem(int id, AddItemViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            // ModelState is lost after a redirect, so carry the first error in TempData.
+            // Redirect sonrası ModelState kaybolur; ilk hatayı TempData ile taşı.
+            TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var item = new AddPurchaseRequestItemRequest(model.ProductId!.Value, model.Quantity);
+        var result = await _purchaseRequestService.AddItemAsync(id, item, _currentUserService.UserId, cancellationToken);
+
+        SetResultMessage(result, "Item added.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveItem(int id, int productId, CancellationToken cancellationToken)
+    {
+        var result = await _purchaseRequestService.RemoveItemAsync(id, productId, _currentUserService.UserId, cancellationToken);
+
+        SetResultMessage(result, "Item removed.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Submit(int id, CancellationToken cancellationToken)
+    {
+        var result = await _purchaseRequestService.SubmitAsync(id, _currentUserService.UserId, cancellationToken);
+
+        SetResultMessage(result, "Request sent for approval.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     /// <summary>
-    /// Fills the product dropdown. The list is not posted back, so reload it before every form view.
-    /// Ürün açılır listesini doldurur. Liste formdan geri gelmez; her form gösteriminden önce yeniden yüklenir.
+    /// Puts a success or error message in TempData for the next page.
+    /// Sonraki sayfa için TempData'ya başarı veya hata mesajı koyar.
     /// </summary>
-    private async Task LoadProductsAsync(CreatePurchaseRequestViewModel model, CancellationToken cancellationToken)
+    private void SetResultMessage(Result result, string successMessage)
+    {
+        if (result.IsSuccess)
+        {
+            TempData["Success"] = successMessage;
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+    }
+
+    /// <summary>
+    /// Builds the product dropdown options. Lists are not posted back, so call this before every form view.
+    /// Ürün açılır listesinin seçeneklerini hazırlar. Liste formdan geri gelmez; her form gösteriminden önce çağrılır.
+    /// </summary>
+    private async Task<IEnumerable<SelectListItem>> GetProductOptionsAsync(CancellationToken cancellationToken)
     {
         var products = await _productService.GetAllAsync(cancellationToken);
-        model.Products = products.Select(p => new SelectListItem($"{p.Name} ({p.UnitPrice:N2} ₺)", p.Id.ToString()));
+        return products.Select(p => new SelectListItem($"{p.Name} ({p.UnitPrice:N2} ₺)", p.Id.ToString()));
     }
 }

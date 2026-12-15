@@ -1,11 +1,17 @@
-﻿@model PurchaseRequestDto
+﻿@model PurchaseRequestDetailsViewModel
 
 @{
-    ViewData["Title"] = Model.Title;
+    // Short name so the rest of the page stays readable.
+    // Sayfanın geri kalanı okunur kalsın diye kısa ad.
+    var request = Model.Request;
+
+    // Browser tab title, used by _Layout.
+    // Tarayıcı sekme başlığı, _Layout tarafından kullanılır.
+    ViewData["Title"] = request.Title;
 
     // Pick a Bootstrap badge color for each status.
     // Her durum için bir Bootstrap rozet rengi seç.
-    var badgeClass = Model.Status switch
+    var badgeClass = request.Status switch
     {
         PurchaseRequestStatus.Draft => "bg-secondary",
         PurchaseRequestStatus.Submitted => "bg-warning text-dark",
@@ -16,57 +22,73 @@
         PurchaseRequestStatus.Fulfilled => "bg-primary",
         _ => "bg-light text-dark"
     };
+
+    // After ordering, show the real supplier prices next to the estimate.
+    // Sipariş sonrası, tahminin yanında gerçek tedarikçi fiyatlarını göster.
+    var isOrdered = request.OrderedTotalAmount.HasValue;
 }
+
+@* Messages set by the controller before the redirect. TempData is read once, so F5 clears them.
+   Controller'ın redirect öncesi koyduğu mesajlar. TempData bir kez okunur, F5 ile kaybolur. *@
 @if (TempData["Success"] is string successMessage)
 {
     <div class="alert alert-success">@successMessage</div>
 }
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@* Header: title on the left, status badge on the right.
+   Başlık: solda talep adı, sağda durum rozeti. *@
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">@Model.Title</h1>
-    <span class="badge @badgeClass fs-6">@Model.Status</span>
+    <h1 class="h3 mb-0">@request.Title</h1>
+    <span class="badge @badgeClass fs-6">@request.Status</span>
 </div>
 
-<p><strong>Type:</strong> @Model.Type</p>
-<p><strong>Justification:</strong> @Model.Justification</p>
+@* General request info.
+   Talebin genel bilgileri. *@
+<p><strong>Type:</strong> @request.Type</p>
+<p><strong>Justification:</strong> @request.Justification</p>
 <p class="text-muted small">
-    Requested by @Model.RequestedBy on @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+    Requested by @request.RequestedBy on @request.CreatedAt.ToString("dd.MM.yyyy HH:mm")
 </p>
 
-@if (!string.IsNullOrEmpty(Model.RejectionReason))
+@* Shown only if the manager rejected the request.
+   Sadece yönetici talebi reddettiyse gösterilir. *@
+@if (!string.IsNullOrEmpty(request.RejectionReason))
 {
     <div class="alert alert-danger">
-        <strong>Rejected by @Model.DecidedBy:</strong> @Model.RejectionReason
+        <strong>Rejected by @request.DecidedBy:</strong> @request.RejectionReason
     </div>
 }
 
-@if (Model.OrderedAt is DateTime orderedAt)
+@* History lines. "is DateTime x" checks for null and gives a non-null variable in one step.
+   Geçmiş satırları. "is DateTime x" hem null kontrolü yapar hem de null olmayan bir değişken verir. *@
+@if (request.OrderedAt is DateTime orderedAt)
 {
     <p class="text-muted small">
-        Ordered by @Model.OrderedBy on @orderedAt.ToString("dd.MM.yyyy HH:mm") (supplier #@Model.SupplierId)
+        Ordered by @request.OrderedBy on @orderedAt.ToString("dd.MM.yyyy HH:mm") (supplier #@request.SupplierId)
     </p>
 }
 
-@if (Model.ReceivedAt is DateTime receivedAt)
+@if (request.ReceivedAt is DateTime receivedAt)
 {
     <p class="text-muted small">
-        Received by @Model.ReceivedBy on @receivedAt.ToString("dd.MM.yyyy HH:mm")
+        Received by @request.ReceivedBy on @receivedAt.ToString("dd.MM.yyyy HH:mm")
     </p>
 }
 
-@if (Model.FulfilledAt is DateTime fulfilledAt)
+@if (request.FulfilledAt is DateTime fulfilledAt)
 {
     <p class="text-muted small">
-        Given from stock by @Model.FulfilledBy on @fulfilledAt.ToString("dd.MM.yyyy HH:mm")
+        Given from stock by @request.FulfilledBy on @fulfilledAt.ToString("dd.MM.yyyy HH:mm")
     </p>
 }
 
-@{
-    // After ordering, show the real supplier prices next to the estimate.
-    // Sipariş sonrası, tahminin yanında gerçek tedarikçi fiyatlarını göster.
-    var isOrdered = Model.OrderedTotalAmount.HasValue;
-}
-
-<table class="table">
+@* Items table. Extra columns appear only when needed; header, body and footer must add the same columns.
+   Kalem tablosu. Ek kolonlar sadece gerektiğinde çıkar; başlık, gövde ve alt satır aynı kolonları eklemeli. *@
+<table class="table align-middle">
     <thead>
         <tr>
             <th>Product</th>
@@ -78,10 +100,16 @@
                 <th class="text-end">Ordered Price</th>
                 <th class="text-end">Ordered Total</th>
             }
+            @if (Model.CanEdit)
+            {
+                @* Empty header for the Remove button column.
+                   Remove butonu kolonu için boş başlık. *@
+                <th></th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach (var item in Model.Items)
+        @foreach (var item in request.Items)
         {
             <tr>
                 <td>@item.ProductName</td>
@@ -90,23 +118,86 @@
                 <td class="text-end">@item.LineTotal.ToString("N2") ₺</td>
                 @if (isOrdered)
                 {
+                    @* "?." prints nothing if the price is null instead of throwing.
+                       "?." fiyat null ise hata vermek yerine boş yazar. *@
                     <td class="text-end">@item.OrderedUnitPrice?.ToString("N2") ₺</td>
                     <td class="text-end">@item.OrderedLineTotal?.ToString("N2") ₺</td>
+                }
+                @if (Model.CanEdit)
+                {
+                    <td class="text-end">
+                        @* Each row has its own small form. Posts to /PurchaseRequests/RemoveItem/{id}.
+                           Her satırın kendi küçük formu var. /PurchaseRequests/RemoveItem/{id} adresine gönderir. *@
+                        <form asp-action="RemoveItem" asp-route-id="@request.Id" method="post" class="d-inline">
+                            @* The name must match the action parameter "productId".
+                               name değeri action'daki "productId" parametresiyle aynı olmalı. *@
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </td>
                 }
             </tr>
         }
     </tbody>
     <tfoot>
         <tr>
+            @* colspan=3 joins Product, Qty and Unit Price into one cell.
+               colspan=3, Product, Qty ve Unit Price hücrelerini tek hücrede birleştirir. *@
             <th colspan="3" class="text-end">Total:</th>
-            <th class="text-end">@Model.TotalAmount.ToString("N2") ₺</th>
+            <th class="text-end">@request.TotalAmount.ToString("N2") ₺</th>
             @if (isOrdered)
             {
                 <th></th>
-                <th class="text-end">@Model.OrderedTotalAmount?.ToString("N2") ₺</th>
+                <th class="text-end">@request.OrderedTotalAmount?.ToString("N2") ₺</th>
+            }
+            @if (Model.CanEdit)
+            {
+                <th></th>
             }
         </tr>
     </tfoot>
 </table>
+
+@* Edit area: only for the owner while the request is a draft.
+   Hiding buttons is only for the user; the service still checks owner and status.
+   Düzenleme alanı: sadece sahibi için ve talep taslakken.
+   Butonları gizlemek sadece kullanıcı içindir; sahip ve durum kontrolünü yine servis yapar. *@
+@if (Model.CanEdit)
+{
+    <h2 class="h5 mt-4">Add item</h2>
+
+    @* Posts ProductId and Quantity; they bind to AddItemViewModel by name.
+       ProductId ve Quantity gönderir; isimleri sayesinde AddItemViewModel'e bağlanır. *@
+    <form asp-action="AddItem" asp-route-id="@request.Id" method="post" class="row g-2 align-items-end mb-4">
+        <div class="col-md-6">
+            <label for="ProductId" class="form-label">Product</label>
+
+            @* asp-items adds the product options after the empty placeholder option.
+               asp-items, ürün seçeneklerini boş ilk seçeneğin arkasına ekler. *@
+            <select id="ProductId" name="ProductId" asp-items="Model.Products" class="form-select">
+                <option value="">-- Select a product --</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="Quantity" class="form-label">Qty</label>
+
+            @* min/max is a browser hint only; [Range] on the server is the real check.
+               min/max sadece tarayıcı ipucudur; asıl kontrol sunucudaki [Range]. *@
+            <input id="Quantity" type="number" name="Quantity" value="1" min="1" max="1000" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Add</button>
+        </div>
+    </form>
+
+    @* Sends the draft for approval. confirm() asks first; "return false" stops the form.
+       Taslağı onaya gönderir. confirm() önce sorar; "false" dönerse form gönderilmez. *@
+    <form asp-action="Submit" asp-route-id="@request.Id" method="post" class="mb-4">
+        <button type="submit" class="btn btn-primary"
+                onclick="return confirm('Send this request for approval? You cannot change it after.');">
+            Submit for approval
+        </button>
+    </form>
+}
 
 <a asp-action="Index">← Back to my requests</a>
