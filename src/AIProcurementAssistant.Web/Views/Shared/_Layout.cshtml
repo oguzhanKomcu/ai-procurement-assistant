@@ -1,4 +1,6 @@
-﻿<!DOCTYPE html>
+﻿@* Who is using the app; read by the user switcher below. / Uygulamayı kimin kullandığı; aşağıdaki kullanıcı seçici okur. *@
+@inject ICurrentUserService CurrentUser
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -32,7 +34,24 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="PurchaseRequests" asp-action="Index">My Requests</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Approvals" asp-action="Index">Approvals</a>
+                        </li>
                     </ul>
+
+                    @* Demo user switcher until real login exists. Changing the list posts the form.
+                       Gerçek giriş gelene kadar demo kullanıcı seçici. Liste değişince form gönderilir. *@
+                    <form asp-area="" asp-controller="DevUser" asp-action="Switch" method="post" class="d-flex align-items-center gap-2">
+                        @* Come back to the same page after switching. / Değiştirdikten sonra aynı sayfaya dön. *@
+                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                        <label for="userId" class="small text-muted text-nowrap">Acting as</label>
+                        <select id="userId" name="userId" class="form-select form-select-sm" onchange="this.form.submit()">
+                            @foreach (var user in FakeUsers.All)
+                            {
+                                <option value="@user.Id" selected="@(user.Id == CurrentUser.UserId)">@user.DisplayName</option>
+                            }
+                        </select>
+                    </form>
                 </div>
             </div>
         </nav>

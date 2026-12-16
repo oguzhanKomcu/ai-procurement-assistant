@@ -10,6 +10,7 @@ public record PurchaseRequestSummaryDto(
     int Id,
     RequestType Type,
     string Title,
+    string RequestedBy,
     PurchaseRequestStatus Status,
     decimal TotalAmount,
     int ItemCount,

@@ -14,6 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, FakeCurrentUserService>();
 var app = builder.Build();
 

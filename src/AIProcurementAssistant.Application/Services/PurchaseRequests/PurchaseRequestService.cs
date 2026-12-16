@@ -226,6 +226,11 @@ public class PurchaseRequestService : IPurchaseRequestService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
+        catch (DomainException ex)
+        {
+            // Wrong status or own request. / Yanlış durum veya kendi talebi.
+            return Result.Failure(ex.Message);
+        }
         catch (ConcurrencyException)
         {
             return Result.Failure("This request was updated by someone else. Please reload and try again.");
@@ -250,6 +255,11 @@ public class PurchaseRequestService : IPurchaseRequestService
             purchaseRequest.Reject(approverId, request.Reason);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
+        }
+        catch (DomainException ex)
+        {
+            // Wrong status, own request or empty reason. / Yanlış durum, kendi talebi veya boş gerekçe.
+            return Result.Failure(ex.Message);
         }
         catch (ConcurrencyException)
         {
@@ -458,7 +468,7 @@ public class PurchaseRequestService : IPurchaseRequestService
     /// Talebi liste DTO'suna çevirir.
     /// </summary>
     private static PurchaseRequestSummaryDto ToSummaryDto(PurchaseRequest r) => new(
-        r.Id, r.Type, r.Title, r.Status, r.TotalAmount, r.Items.Count, r.CreatedByAgent, r.CreatedAt);
+        r.Id, r.Type, r.Title, r.RequestedBy, r.Status, r.TotalAmount, r.Items.Count, r.CreatedByAgent, r.CreatedAt);
 
     /// <summary>
     /// Maps a request to a detail DTO with lines.
