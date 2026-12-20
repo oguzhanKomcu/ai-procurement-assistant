@@ -33,6 +33,10 @@ public static class DependencyInjection
                 // qwen3'ün "düşünme" adımını kapat: çok daha hızlı cevap.
                 options.AdditionalProperties ??= new AdditionalPropertiesDictionary();
                 options.AdditionalProperties["think"] = false;
+
+                // Ollama uses only 2048 tokens of context by default; the reranker sends 12 passages at once.
+                // Ollama varsayılan olarak sadece 2048 token bağlam kullanır; reranker 12 parçayı birden gönderir.
+                options.AdditionalProperties["num_ctx"] = 8192;
             });
 
         // Same Ollama server, a different (embedding) model.
@@ -46,7 +50,7 @@ public static class DependencyInjection
         services.AddSingleton(dataSourceBuilder.Build());
 
         services.AddSingleton<IKnowledgeStore, PgVectorKnowledgeStore>();
-        services.AddSingleton<IDocumentSource, FileDocumentSource>();
+        services.AddSingleton<IDocumentTextExtractor, DocumentTextExtractor>();
 
         return services;
     }

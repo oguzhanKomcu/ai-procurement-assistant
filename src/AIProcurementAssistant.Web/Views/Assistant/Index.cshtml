@@ -5,21 +5,8 @@
     ViewData["Title"] = "Assistant";
 }
 
-@if (TempData["Success"] is string successMessage)
-{
-    <div class="alert alert-success">@successMessage</div>
-}
-@if (TempData["Error"] is string errorMessage)
-{
-    <div class="alert alert-danger">@errorMessage</div>
-}
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Procurement assistant</h1>
-    <form asp-action="RebuildIndex" method="post">
-        <button type="submit" class="btn btn-sm btn-outline-secondary">Rebuild knowledge base</button>
-    </form>
-</div>
+<h1 class="h3 mb-1">Procurement assistant</h1>
+<p class="text-muted mb-3">Answers come from the documents in the <a asp-controller="Knowledge" asp-action="Index">knowledge base</a>.</p>
 
 <form asp-action="Index" method="post">
     @* Shows errors not tied to a field, e.g. "Is Ollama running?".

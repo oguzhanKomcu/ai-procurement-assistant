@@ -1,5 +1,6 @@
 ﻿using System.Data.Common;
 using System.Text;
+using AIProcurementAssistant.Application.Abstractions.AI;
 using AIProcurementAssistant.Application.Common;
 using AIProcurementAssistant.Application.Services.Knowledge;
 using Microsoft.Extensions.AI;
@@ -54,7 +55,7 @@ public class AssistantService : IAssistantService
             var context = new StringBuilder();
             foreach (var result in results)
             {
-                context.AppendLine($"[Source: {result.Source}]");
+                context.AppendLine($"[Source: {FormatSource(result)}]");
                 context.AppendLine(result.Content);
                 context.AppendLine();
             }
@@ -68,7 +69,7 @@ public class AssistantService : IAssistantService
             // 3. Generation: the model writes the answer from the context.
             // Model cevabı bağlamdan yazar.
             var response = await _chatClient.GetResponseAsync(messages, cancellationToken: cancellationToken);
-            var sources = results.Select(r => r.Source).Distinct().ToList();
+            var sources = results.Select(FormatSource).Distinct().ToList();
             return Result<AssistantAnswer>.Success(new AssistantAnswer(response.Text, sources));
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -83,5 +84,14 @@ public class AssistantService : IAssistantService
         {
             return Result<AssistantAnswer>.Failure("The knowledge base is not reachable. Is PostgreSQL running?");
         }
+    }
+
+    /// <summary>
+    /// "contract.pdf (p. 3)" for PDFs, only the name for files without pages.
+    /// PDF'ler için "contract.pdf (p. 3)", sayfası olmayan dosyalarda sadece ad.
+    /// </summary>
+    private static string FormatSource(KnowledgeSearchResult result)
+    {
+        return result.Page is null ? result.Source : $"{result.Source} (p. {result.Page})";
     }
 }

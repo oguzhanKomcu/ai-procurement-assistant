@@ -1,0 +1,156 @@
+﻿@* The assistant's documents, the deleted ones and the audit log. Changes only for the purchasing team.
+   Asistanın belgeleri, silinenler ve audit log. Değişiklik sadece satın alma ekibi için. *@
+@model AIProcurementAssistant.Web.Models.Knowledge.KnowledgeIndexViewModel
+@{
+    ViewData["Title"] = "Knowledge base";
+}
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h1 class="h3 mb-0">Knowledge base</h1>
+    @if (Model.CanManage)
+    {
+        <form asp-action="Rebuild" method="post">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Rebuild index</button>
+        </form>
+    }
+</div>
+<p class="text-muted">The assistant answers only from these documents.</p>
+
+@if (Model.CanManage)
+{
+    @* enctype="multipart/form-data" is required to send a file.
+       Dosya göndermek için enctype="multipart/form-data" şarttır. *@
+    <form asp-action="Upload" method="post" enctype="multipart/form-data" class="card card-body mb-4">
+        <label for="file" class="form-label">Upload a document (PDF, TXT or MD, max 20 MB)</label>
+        <div class="d-flex gap-2">
+            <input type="file" id="file" name="file" accept=".pdf,.txt,.md" class="form-control" required />
+            <button type="submit" class="btn btn-primary">Upload</button>
+        </div>
+        <div class="form-text">A file with the same name replaces the old version (logged as "Updated").</div>
+    </form>
+}
+else
+{
+    <div class="alert alert-secondary">Only the purchasing team can upload or delete documents.</div>
+}
+
+@if (Model.Documents.Count == 0)
+{
+    <p>No documents yet.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Uploaded by</th>
+                <th>Uploaded at (UTC)</th>
+                <th class="text-end">Size</th>
+                <th class="text-end">Chunks</th>
+                @if (Model.CanManage)
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var document in Model.Documents)
+            {
+                <tr>
+                    <td>@document.Name</td>
+                    <td>@document.UploadedBy</td>
+                    <td>@document.UploadedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="text-end">@((document.SizeBytes / 1024.0).ToString("0.#")) KB</td>
+                    <td class="text-end">@document.ChunkCount</td>
+                    @if (Model.CanManage)
+                    {
+                        <td class="text-end">
+                            @* data-confirm: site.js asks "are you sure?" before sending.
+                               data-confirm: site.js göndermeden önce "emin misin?" diye sorar. *@
+                            <form asp-action="Delete" method="post" class="d-inline"
+                                  data-confirm="Delete @document.Name? The assistant will stop using it. You can restore it later.">
+                                <input type="hidden" name="name" value="@document.Name" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (Model.DeletedDocuments.Count > 0)
+{
+    <h2 class="h5 mt-4">Deleted documents</h2>
+    <table class="table table-sm align-middle text-muted">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Deleted by</th>
+                <th>Deleted at (UTC)</th>
+                @if (Model.CanManage)
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var document in Model.DeletedDocuments)
+            {
+                <tr>
+                    <td>@document.Name</td>
+                    <td>@document.DeletedBy</td>
+                    <td>@document.DeletedAtUtc?.ToString("yyyy-MM-dd HH:mm")</td>
+                    @if (Model.CanManage)
+                    {
+                        <td class="text-end">
+                            <form asp-action="Restore" method="post" class="d-inline">
+                                <input type="hidden" name="name" value="@document.Name" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">Restore</button>
+                            </form>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (Model.Activity.Count > 0)
+{
+    <h2 class="h5 mt-4">Activity</h2>
+    <table class="table table-sm small">
+        <thead>
+            <tr>
+                <th>When (UTC)</th>
+                <th>Who</th>
+                <th>Action</th>
+                <th>Document</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Activity)
+            {
+                <tr>
+                    <td>@item.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@item.UserId</td>
+                    <td>@item.Action</td>
+                    <td>@item.DocumentName</td>
+                    <td>@item.Details</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

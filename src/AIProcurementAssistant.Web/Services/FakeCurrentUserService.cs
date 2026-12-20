@@ -31,4 +31,6 @@ public class FakeCurrentUserService : ICurrentUserService
             return FakeUsers.DefaultUserId;
         }
     }
+
+    public bool IsPurchasing => FakeUsers.All.First(u => u.Id == UserId).IsPurchasing;
 }

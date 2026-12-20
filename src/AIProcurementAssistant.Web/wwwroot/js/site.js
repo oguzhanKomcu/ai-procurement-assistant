@@ -7,3 +7,13 @@
 document.getElementById("userId")?.addEventListener("change", (event) => {
     event.target.form.submit();
 });
+
+// Ask before submitting forms marked with data-confirm (e.g. delete buttons).
+// data-confirm ile işaretli formları göndermeden önce sor (ör. silme butonları).
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+        if (!confirm(form.dataset.confirm)) {
+            event.preventDefault();
+        }
+    });
+});

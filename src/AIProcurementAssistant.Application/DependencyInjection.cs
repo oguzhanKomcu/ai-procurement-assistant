@@ -15,6 +15,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<IKnowledgeReranker, LlmKnowledgeReranker>();
         services.AddScoped<IKnowledgeService, KnowledgeService>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<ICategoryService, CategoryService>();

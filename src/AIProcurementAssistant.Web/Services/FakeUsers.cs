@@ -14,10 +14,10 @@ public static class FakeUsers
 
     public static readonly IReadOnlyList<FakeUser> All =
     [
-        new("ayse", "Ayşe (Employee)"),
-        new("mehmet", "Mehmet (Department Manager)"),
-        new("zeynep", "Zeynep (Buyer)"),
-        new("selin", "Selin (Purchasing Manager)")
+        new("ayse", "Ayşe (Employee)", IsPurchasing: false),
+        new("mehmet", "Mehmet (Department Manager)", IsPurchasing: false),
+        new("zeynep", "Zeynep (Buyer)", IsPurchasing: true),
+        new("selin", "Selin (Purchasing Manager)", IsPurchasing: true)
     ];
 
     /// <summary>
