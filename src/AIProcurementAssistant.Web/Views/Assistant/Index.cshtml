@@ -1,0 +1,33 @@
+﻿@* The question form and the model's answer.
+   Soru formu ve modelin cevabı. *@
+@model AIProcurementAssistant.Web.Models.Assistant.AskViewModel
+@{
+    ViewData["Title"] = "Assistant";
+}
+
+<h1 class="h3 mb-3">Procurement assistant</h1>
+
+<form asp-action="Index" method="post">
+    @* Shows errors not tied to a field, e.g. "Is Ollama running?".
+       Bir alana bağlı olmayan hataları gösterir, ör. "Ollama çalışıyor mu?". *@
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Question" class="form-label"></label>
+        <textarea asp-for="Question" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Question" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Ask</button>
+</form>
+
+@* Only shown after a question was answered.
+   Sadece bir soru cevaplandıktan sonra gösterilir. *@
+@if (Model.Answer is not null)
+{
+    <div class="card mt-4">
+        @* pre-wrap keeps the line breaks in the model's answer.
+           pre-wrap, modelin cevabındaki satır sonlarını korur. *@
+        <div class="card-body" style="white-space: pre-wrap">@Model.Answer</div>
+    </div>
+}

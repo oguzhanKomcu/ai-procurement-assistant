@@ -37,6 +37,9 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Approvals" asp-action="Index">Approvals</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Assistant" asp-action="Index">Assistant</a>
+                        </li>
                     </ul>
 
                     @* Demo user switcher until real login exists. Changing the list posts the form.
@@ -45,12 +48,7 @@
                         @* Come back to the same page after switching. / Değiştirdikten sonra aynı sayfaya dön. *@
                         <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                         <label for="userId" class="small text-muted text-nowrap">Acting as</label>
-                        <select id="userId" name="userId" class="form-select form-select-sm" onchange="this.form.submit()">
-                            @foreach (var user in FakeUsers.All)
-                            {
-                                <option value="@user.Id" selected="@(user.Id == CurrentUser.UserId)">@user.DisplayName</option>
-                            }
-                        </select>
+                        <select id="userId" name="userId" class="form-select form-select-sm" </select>
                     </form>
                 </div>
             </div>

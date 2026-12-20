@@ -3,6 +3,7 @@ using AIProcurementAssistant.Persistence;
 using AIProcurementAssistant.Persistence.Context;
 using AIProcurementAssistant.Persistence.Seed;
 using AIProcurementAssistant.Web.Services;
+using AIProcurementAssistant.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
+builder.Services.AddInfrastructure(
+    builder.Configuration["Ollama:Endpoint"] ?? "http://localhost:11434",
+    builder.Configuration["Ollama:Model"] ?? "qwen3:8b");
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, FakeCurrentUserService>();
 var app = builder.Build();

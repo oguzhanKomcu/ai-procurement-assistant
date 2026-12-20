@@ -1,4 +1,5 @@
-﻿using AIProcurementAssistant.Application.Services.Categories;
+﻿using AIProcurementAssistant.Application.Services.Assistant;
+using AIProcurementAssistant.Application.Services.Categories;
 using AIProcurementAssistant.Application.Services.Products;
 using AIProcurementAssistant.Application.Services.PurchaseRequests;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
