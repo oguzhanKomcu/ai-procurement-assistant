@@ -11,7 +11,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Abstractions\AI\" />
     <Folder Include="Abstractions\Documents\" />
     <Folder Include="Validators\" />
   </ItemGroup>

@@ -15,9 +15,14 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddApplication();
 builder.Services.AddPersistence(connectionString);
+var ragConnectionString = builder.Configuration.GetConnectionString("RagDatabase")
+    ?? throw new InvalidOperationException("Connection string 'RagDatabase' not found. Set it with dotnet user-secrets.");
+
 builder.Services.AddInfrastructure(
     builder.Configuration["Ollama:Endpoint"] ?? "http://localhost:11434",
-    builder.Configuration["Ollama:Model"] ?? "qwen3:8b");
+    builder.Configuration["Ollama:Model"] ?? "qwen3:8b",
+    builder.Configuration["Ollama:EmbeddingModel"] ?? "qwen3-embedding:0.6b",
+    ragConnectionString);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, FakeCurrentUserService>();

@@ -12,12 +12,16 @@
 
   <ItemGroup>
     <Folder Include="AI\Tools\" />
-    <Folder Include="Documents\" />
-    <Folder Include="VectorStore\" />
   </ItemGroup>
 
+	<ItemGroup>
+		<None Update="Documents\**\*.md" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
   <ItemGroup>
+    <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="OllamaSharp" Version="5.5.3" />
+    <PackageReference Include="Pgvector" Version="0.3.2" />
   </ItemGroup>
 
 </Project>
