@@ -36,5 +36,10 @@ public class AssistantService : IAssistantService
             // Timed out (not cancelled by the user). / Zaman aşımı (kullanıcı iptal etmedi).
             return Result<string>.Failure("The AI model took too long to answer. Please try again.");
         }
+        catch (HttpRequestException)
+        {
+            // Ollama is not running or not reachable. / Ollama çalışmıyor veya ulaşılamıyor.
+            return Result<string>.Failure("The AI model is not reachable. Is Ollama running?");
+        }
     }
 }
