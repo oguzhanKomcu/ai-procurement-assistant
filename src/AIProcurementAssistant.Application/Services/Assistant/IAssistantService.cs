@@ -8,5 +8,5 @@ namespace AIProcurementAssistant.Application.Services.Assistant;
  public interface IAssistantService
 {
 
-    Task<Result<string>> AskAsync(string question, CancellationToken cancellationToken = default);
+    Task<Result<AssistantAnswer>> AskAsync(string question, CancellationToken cancellationToken = default);
 }

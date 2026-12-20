@@ -1,4 +1,5 @@
 ﻿using AIProcurementAssistant.Application.Services.Assistant;
+using AIProcurementAssistant.Application.Services.Knowledge;
 using AIProcurementAssistant.Web.Models.Assistant;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,9 +13,12 @@ public class AssistantController : Controller
 {
     private readonly IAssistantService _assistantService;
 
-    public AssistantController(IAssistantService assistantService)
+    private readonly IKnowledgeService _knowledgeService;
+
+    public AssistantController(IAssistantService assistantService, IKnowledgeService knowledgeService)
     {
         _assistantService = assistantService;
+        _knowledgeService = knowledgeService;
     }
 
     /// <summary>
@@ -50,7 +54,30 @@ public class AssistantController : Controller
 
         // No database change, so no redirect (PRG) is needed.
         // Veritabanı değişmiyor; bu yüzden redirect (PRG) gerekmiyor.
-        model.Answer = result.Value;
+        model.Answer = result.Value.Text;
+        model.Sources = result.Value.Sources;
         return View(model);
+    }
+
+    /// <summary>
+    /// Reads the documents again and rebuilds the vectors.
+    /// Belgeleri yeniden okur ve vektörleri yeniden oluşturur.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RebuildIndex(CancellationToken cancellationToken)
+    {
+        var result = await _knowledgeService.RebuildIndexAsync(cancellationToken);
+        if (result.IsSuccess)
+        {
+            TempData["Success"] = $"Knowledge base rebuilt: {result.Value} chunks.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        // Data changed, so PRG this time. / Veri değişti, bu sefer PRG.
+        return RedirectToAction(nameof(Index));
     }
 }

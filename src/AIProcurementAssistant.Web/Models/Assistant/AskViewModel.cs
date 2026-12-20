@@ -21,4 +21,9 @@ public class AskViewModel
     /// Modelin cevabı. Soru sorulana kadar null.
     /// </summary>
     public string? Answer { get; set; }
+
+    /// <summary>
+    /// Documents used for the answer. / Cevapta kullanılan belgeler.
+    /// </summary>
+    public IReadOnlyList<string> Sources { get; set; } = [];
 }

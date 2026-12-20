@@ -5,7 +5,21 @@
     ViewData["Title"] = "Assistant";
 }
 
-<h1 class="h3 mb-3">Procurement assistant</h1>
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Procurement assistant</h1>
+    <form asp-action="RebuildIndex" method="post">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Rebuild knowledge base</button>
+    </form>
+</div>
 
 <form asp-action="Index" method="post">
     @* Shows errors not tied to a field, e.g. "Is Ollama running?".
@@ -23,11 +37,16 @@
 
 @* Only shown after a question was answered.
    Sadece bir soru cevaplandıktan sonra gösterilir. *@
-@if (Model.Answer is not null)
+@if (Model.Answer != null)
 {
     <div class="card mt-4">
-        @* pre-wrap keeps the line breaks in the model's answer.
-           pre-wrap, modelin cevabındaki satır sonlarını korur. *@
         <div class="card-body" style="white-space: pre-wrap">@Model.Answer</div>
+
+        @* Shows which documents the answer came from.
+           Cevabın hangi belgelerden geldiğini gösterir. *@
+        @if (Model.Sources.Count > 0)
+        {
+            <div class="card-footer small text-muted">Sources: @string.Join(", ", Model.Sources)</div>
+        }
     </div>
 }
